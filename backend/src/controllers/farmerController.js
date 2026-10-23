@@ -115,6 +115,7 @@ async function getNearbyFarmers(req, res) {
         ],
         order: [[Sequelize.col('distance_km'), 'ASC']],
         limit: 50,
+        subQuery: false,
       });
 
       if (dbFarmers && dbFarmers.length > 0) {

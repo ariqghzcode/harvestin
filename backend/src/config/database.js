@@ -13,12 +13,12 @@ const sequelize = new Sequelize(
     host: process.env.DB_HOST || 'localhost',
     port: parseInt(process.env.DB_PORT || '5432', 10),
     dialect: 'postgres',
-    logging: isProduction ? false : (msg) => console.log(`[SQL]: ${msg}`),
+    logging: process.env.NODE_ENV === 'test' || isProduction ? false : (msg) => console.log(`[SQL]: ${msg}`),
     pool: {
       max: 20,
-      min: 2,
+      min: process.env.NODE_ENV === 'test' ? 0 : 2,
       acquire: 30000,
-      idle: 10000,
+      idle: process.env.NODE_ENV === 'test' ? 500 : 10000,
     },
     define: {
       timestamps: true,

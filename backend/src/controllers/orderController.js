@@ -37,11 +37,26 @@ async function createBid(req, res) {
     const orderNumber = `HB-${new Date().getFullYear()}-${Math.floor(100 + Math.random() * 900)}`;
 
     try {
+      let resolvedFarmerId = farmerId;
+      let resolvedUmkmId = umkmId;
+      let resolvedListingId = harvestListingId;
+
+      if (!resolvedFarmerId || !resolvedUmkmId || !resolvedListingId) {
+        const [firstFarmer, firstUmkm, firstListing] = await Promise.all([
+          FarmerProfile.findOne(),
+          UmkmProfile.findOne(),
+          HarvestListing.findOne(),
+        ]);
+        if (!resolvedFarmerId && firstFarmer) resolvedFarmerId = firstFarmer.id;
+        if (!resolvedUmkmId && firstUmkm) resolvedUmkmId = firstUmkm.id;
+        if (!resolvedListingId && firstListing) resolvedListingId = firstListing.id;
+      }
+
       const order = await Order.create({
         orderNumber,
-        farmerId: farmerId || uuidv4(),
-        umkmId: umkmId || uuidv4(),
-        harvestListingId: harvestListingId || uuidv4(),
+        farmerId: resolvedFarmerId || uuidv4(),
+        umkmId: resolvedUmkmId || uuidv4(),
+        harvestListingId: resolvedListingId || uuidv4(),
         quantity,
         unit,
         listingPricePerUnit: basePrice || offeredPrice,
@@ -172,6 +187,14 @@ async function acceptDeal(req, res) {
         order.agreedAt = new Date();
         await order.save();
 
+        if (inMemoryOrders.has(id)) {
+          const m = inMemoryOrders.get(id);
+          m.negotiationStatus = 'deal_agreed';
+          m.agreedPricePerUnit = finalPrice;
+          m.totalAgreedAmount = order.totalAgreedAmount;
+          m.agreedAt = order.agreedAt;
+        }
+
         return res.status(200).json({
           success: true,
           message: '🎉 Kesepakatan harga terkunci (Deal Locked)!',
@@ -194,6 +217,7 @@ async function acceptDeal(req, res) {
       negotiationStatus: 'deal_agreed',
       agreedAt: new Date().toISOString(),
     };
+    inMemoryOrders.set(id, lockedDeal);
 
     return res.status(200).json({
       success: true,

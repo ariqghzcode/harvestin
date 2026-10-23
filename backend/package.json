@@ -11,8 +11,7 @@
     "sequelize:migrate": "npx sequelize-cli db:migrate",
     "sequelize:undo": "npx sequelize-cli db:migrate:undo:all",
     "test": "node --test tests/**/*.test.js",
-    "test:e2e": "npm --prefix .. run test",
-    "test:headed": "npm --prefix .. run test:headed"
+    "test:unit": "node --test tests/**/*.test.js"
   },
   "keywords": [
     "harvestin",

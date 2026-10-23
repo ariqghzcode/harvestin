@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-const API_BASE = 'http://localhost:5000/api/v1';
+const API_BASE = process.env.API_BASE_URL || 'http://localhost:5000/api/v1';
 
 test.describe('HarvestIn Backend API - Skenario Sukses & Gagal (Playwright)', () => {
 

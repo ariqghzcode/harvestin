@@ -14,14 +14,16 @@ function createTestServer() {
     });
   };
 
-  const stop = () => {
-    return new Promise((resolve) => {
-      if (server) {
-        server.close(resolve);
-      } else {
-        resolve();
-      }
-    });
+  const stop = async () => {
+    if (server) {
+      await new Promise((resolve) => server.close(resolve));
+    }
+    try {
+      const { sequelize } = require('../src/config/database');
+      await sequelize.close();
+    } catch (e) {
+      // ignore
+    }
   };
 
   return {
