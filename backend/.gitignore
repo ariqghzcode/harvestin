@@ -1,0 +1,50 @@
+# ==============================================================================
+# HarvestIn - Backend Specific .gitignore
+# ==============================================================================
+
+# Node Modules & Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Environment Variables & Sensitive Credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Test Coverage & Artifacts
+coverage/
+.nyc_output/
+
+# Temporary upload directories / Multer temp buffers
+uploads/
+temp/
+tmp/
+
+# Local SQLite / Database backups or dumps (if generated locally)
+*.sqlite
+*.sqlite3
+*.db
+*.dump
+*.sql.gz
+
+# Runtime & Process Manager
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

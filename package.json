@@ -1,0 +1,23 @@
+{
+  "name": "harvestin-workspace",
+  "version": "1.0.0",
+  "description": "HarvestIn - B2B Agriculture Platform connecting Farmers and MSMEs",
+  "private": true,
+  "scripts": {
+    "dev:backend": "npm --prefix backend run dev",
+    "start:backend": "npm --prefix backend start",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "seed": "npm --prefix backend run seed",
+    "db:migrate": "npm --prefix backend run db:migrate",
+    "test": "npx playwright test",
+    "test:headed": "npx playwright test e2e/harvestin-ui.spec.js --headed",
+    "test:headed:all": "npx playwright test --headed",
+    "test:api": "npx playwright test e2e/api-scenarios.spec.js",
+    "test:ui": "npx playwright test e2e/harvestin-ui.spec.js",
+    "test:ui-mode": "npx playwright test --ui"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1"
+  }
+}

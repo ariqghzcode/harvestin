@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HarvestIn - Platform B2B Agrikultur Petani & UMKM Indonesia</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,opsz,wght@0,6..12,300..900;1,6..12,300..900&display=swap"
+    rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Nunito Sans', sans-serif;
+      background-color: #f7f9ff;
+    }
+
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .leaflet-popup-content {
+      margin: 0;
+      line-height: 1.4;
+    }
+
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- TOP APP BAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-[1000] shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <!-- Brand & Mode -->
+      <div class="flex items-center space-x-6">
+        <a href="#" class="flex items-center space-x-2.5 text-emerald-800 font-extrabold text-2xl tracking-tight">
+          <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-emerald-700 text-white shadow-sm">
+            🌾
+          </span>
+          <span>Harvest<span class="text-emerald-600">In</span></span>
+        </a>
+        <span
+          class="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          📍 B2B First Supplier
+        </span>
+      </div>
+
+      <!-- Quick Search & Location Indicator -->
+      <div
+        class="hidden lg:flex items-center bg-slate-50 border border-slate-200 rounded-full px-3.5 py-1.5 text-xs text-slate-600 space-x-2">
+        <span class="text-emerald-700 font-bold">Titik Usaha:</span>
+        <span class="font-medium text-slate-800" id="current-location-text">Warung Bu Siti (Bandung Kulon)</span>
+        <button onclick="alert('Lokasi otomatis diperbarui via GPS')"
+          class="text-emerald-700 hover:text-emerald-800 font-semibold underline">Ubah</button>
+      </div>
+
+      <!-- User Profile / Role Actions -->
+      <div class="flex items-center space-x-3">
+        <button onclick="openDealModal('Cabai Rawit Merah Domba', 'Pak Asep Ridwan', 35000, 'kg')"
+          class="relative p-2 text-slate-600 hover:text-emerald-700 hover:bg-emerald-50 rounded-full transition"
+          title="Tawaran Aktif">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+          <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-amber-500 rounded-full animate-ping"></span>
+          <span class="absolute top-1 right-1 w-2.5 h-2.5 bg-amber-500 rounded-full"></span>
+        </button>
+
+        <div class="flex items-center space-x-2.5 pl-2 border-l border-slate-200">
+          <div
+            class="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-sm border border-emerald-300">
+            WS
+          </div>
+          <div class="hidden sm:block text-left">
+            <p class="text-xs font-bold text-slate-900 leading-tight">Warung Bu Siti</p>
+            <p class="text-[11px] text-slate-500">UMKM Kuliner</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- SUBHEADER FILTER & CONTROL BAR -->
+  <div class="bg-white border-b border-slate-200 py-3 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Radius Filter Slider & Quick Chips -->
+        <div class="flex items-center space-x-3 w-full md:w-auto">
+          <span class="text-xs font-bold text-slate-700 flex items-center gap-1.5 whitespace-nowrap">
+            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            Radius Jarak:
+          </span>
+          <div class="flex items-center gap-2">
+            <input type="range" id="radius-slider" min="5" max="50" step="5" value="20"
+              class="w-28 sm:w-36 accent-emerald-700 cursor-pointer" oninput="updateRadius(this.value)">
+            <span id="radius-val"
+              class="text-xs font-extrabold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">
+              < 20 km </span>
+          </div>
+        </div>
+
+        <!-- Seasonality Tabs (Reguler vs Musiman) -->
+        <div class="flex items-center bg-slate-100 p-1 rounded-xl text-xs font-semibold">
+          <button id="tab-all" onclick="filterSeason('all')"
+            class="px-3 py-1.5 rounded-lg bg-white text-emerald-800 shadow-xs font-bold transition">Semua Panen</button>
+          <button id="tab-regular" onclick="filterSeason('regular')"
+            class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition">Panen Reguler
+            (Harian)</button>
+          <button id="tab-seasonal" onclick="filterSeason('seasonal')"
+            class="px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 flex items-center gap-1 transition">
+            <span>Musiman (Pre-Order)</span>
+            <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+          </button>
+        </div>
+
+        <!-- Commodity Category Filter Dropdown -->
+        <div class="flex items-center space-x-2 w-full sm:w-auto">
+          <select id="category-filter" onchange="filterCategory(this.value)"
+            class="text-xs font-semibold bg-slate-50 border border-slate-300 rounded-lg px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-600">
+            <option value="all">Semua Kategori Hasil Bumi</option>
+            <option value="rempah">Cabai, Bawang & Rempah</option>
+            <option value="sayur">Sayuran Daun & Hortikultura</option>
+            <option value="buah">Buah-buahan Segar</option>
+            <option value="palawija">Padi & Palawija</option>
+          </select>
+          <button onclick="resetFilters()"
+            class="text-xs font-medium text-slate-500 hover:text-emerald-700 px-2 py-1">Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN SPLIT WORKSPACE: PETA & DAFTAR LISTING -->
+  <main class="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 w-full">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- SISI KIRI: PETA GEOSPASIAL PROXIMITY (7 Kolom Desktop) -->
+      <section
+        class="lg:col-span-7 bg-white rounded-2xl p-4 border border-slate-200 shadow-sm relative overflow-hidden flex flex-col h-[640px]">
+        <div class="flex items-center justify-between mb-3">
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
+              Peta Lokasi Petani Tangan Pertama
+            </h2>
+            <span class="text-xs bg-slate-100 text-slate-600 px-2 py-0.5 rounded font-medium">PostGIS Spatial
+              Query</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs font-medium">
+            <span class="flex items-center gap-1 text-slate-600">
+              <span class="w-3 h-3 rounded-full bg-emerald-600 inline-block"></span> Ready Stock
+            </span>
+            <span class="flex items-center gap-1 text-slate-600">
+              <span class="w-3 h-3 rounded-full bg-amber-500 inline-block"></span> Pre-Order Musiman
+            </span>
+          </div>
+        </div>
+
+        <!-- LEAFLET MAP CONTAINER -->
+        <div id="map" class="w-full flex-1 rounded-xl z-10 border border-slate-200"></div>
+
+        <!-- Micro Information Overlay -->
+        <div
+          class="mt-3 flex items-center justify-between text-xs text-slate-500 bg-slate-50 px-3 py-2 rounded-lg border border-slate-200">
+          <span class="flex items-center gap-1">
+            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Klik pin petani di peta untuk melihat profil kebun atau ajukan tawaran harga langsung.
+          </span>
+          <span class="font-bold text-emerald-700" id="found-count">Menampilkan 4 Kebun Tani</span>
+        </div>
+      </section>
+
+      <!-- SISI KANAN: LISTING KOMODITAS & SISTEM TAWAR-MENAWAR (5 Kolom Desktop) -->
+      <section class="lg:col-span-5 flex flex-col h-[640px] space-y-4">
+
+        <!-- CARD PENJELASAN MEKANISME IN-DRIVE (Zero Fee Gateway) -->
+        <div
+          class="bg-gradient-to-r from-emerald-800 to-emerald-950 text-white rounded-2xl p-4 shadow-sm relative overflow-hidden">
+          <div class="relative z-10">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] font-semibold text-emerald-200">0% Biaya Admin Platform</span>
+            </div>
+            <h3 class="text-sm font-bold mt-1 text-white">Negosiasi Langsung Petani & UMKM</h3>
+            <p class="text-xs text-emerald-100/90 mt-1">
+              Ajukan tawaran kuantitas grosir dan harga per kg yang diinginkan. Pelunasan tunai (COD) atau transfer
+              langsung saat serah terima panen.
+            </p>
+          </div>
+          <div class="absolute -right-6 -bottom-6 w-24 h-24 bg-emerald-600/20 rounded-full blur-xl pointer-events-none">
+          </div>
+        </div>
+
+        <!-- LISTING CARD SCROLLABLE -->
+        <div class="flex-1 overflow-y-auto space-y-3.5 pr-1 custom-scroll" id="listing-container">
+          <!-- Item 1: Cabai Rawit (Reguler - Ready) -->
+          <div
+            class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs hover:border-emerald-500 transition listing-card"
+            data-season="regular" data-category="rempah" data-distance="12">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🌶️</span>
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Cabai Rawit Merah Domba</h4>
+                  <p class="text-xs text-slate-500 font-medium">Pak Asep Ridwan • Kelompok Tani Cibodas</p>
+                </div>
+              </div>
+              <span
+                class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                12 km • Siap Petik
+              </span>
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-xs">
+              <div>
+                <span class="text-slate-500 text-[11px] block">Harga Patokan:</span>
+                <span class="font-extrabold text-slate-900 text-sm">Rp 35.000<span
+                    class="text-[11px] font-normal text-slate-500">/kg</span></span>
+              </div>
+              <div>
+                <span class="text-slate-500 text-[11px] block">Kapasitas Tersedia:</span>
+                <span class="font-bold text-emerald-800">180 kg <span class="text-[10px] text-slate-500">(Min. 15
+                    kg)</span></span>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-1.5 text-amber-500 font-bold">
+                ★ 4.9 <span class="text-slate-400 font-normal">(42 Ulasan UMKM)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openReviewModal('Pak Asep Ridwan', 'Kelompok Tani Cibodas Mandiri')"
+                  class="text-slate-600 hover:text-emerald-700 font-bold px-2 py-1 text-xs">
+                  Lihat Review
+                </button>
+                <button onclick="openDealModal('Cabai Rawit Merah Domba', 'Pak Asep Ridwan', 35000, 'kg')"
+                  class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-lg transition shadow-xs">
+                  Tawar Harga →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Item 2: Bawang Merah Brebes (Reguler - Ready) -->
+          <div
+            class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs hover:border-emerald-500 transition listing-card"
+            data-season="regular" data-category="rempah" data-distance="18">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🧅</span>
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Bawang Merah Super Brebes</h4>
+                  <p class="text-xs text-slate-500 font-medium">Ibu Warsini • Tani Makmur Lembang</p>
+                </div>
+              </div>
+              <span
+                class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                18 km • Ready Stock
+              </span>
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-xs">
+              <div>
+                <span class="text-slate-500 text-[11px] block">Harga Patokan:</span>
+                <span class="font-extrabold text-slate-900 text-sm">Rp 28.000<span
+                    class="text-[11px] font-normal text-slate-500">/kg</span></span>
+              </div>
+              <div>
+                <span class="text-slate-500 text-[11px] block">Kapasitas Tersedia:</span>
+                <span class="font-bold text-emerald-800">400 kg <span class="text-[10px] text-slate-500">(Min. 25
+                    kg)</span></span>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-1.5 text-amber-500 font-bold">
+                ★ 4.8 <span class="text-slate-400 font-normal">(28 Ulasan UMKM)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openReviewModal('Ibu Warsini', 'Tani Makmur Lembang')"
+                  class="text-slate-600 hover:text-emerald-700 font-bold px-2 py-1 text-xs">
+                  Lihat Review
+                </button>
+                <button onclick="openDealModal('Bawang Merah Super Brebes', 'Ibu Warsini', 28000, 'kg')"
+                  class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-lg transition shadow-xs">
+                  Tawar Harga →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Item 3: Mangga Gedong Gincu (Musiman - Pre Order) -->
+          <div
+            class="bg-white rounded-xl p-4 border border-amber-200 bg-amber-50/20 shadow-xs hover:border-amber-400 transition listing-card"
+            data-season="seasonal" data-category="buah" data-distance="24">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🥭</span>
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Mangga Gedong Gincu Matang Pohon</h4>
+                  <p class="text-xs text-slate-500 font-medium">Pak Dadang • Kebun Ciwidey Agro</p>
+                </div>
+              </div>
+              <span
+                class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300 flex items-center gap-1">
+                <span>🗓️ Panen Raya Nov 2026</span>
+              </span>
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2 bg-white/80 p-2.5 rounded-lg border border-amber-100 text-xs">
+              <div>
+                <span class="text-slate-500 text-[11px] block">Perkiraan Harga Panen:</span>
+                <span class="font-extrabold text-slate-900 text-sm">Rp 22.000<span
+                    class="text-[11px] font-normal text-slate-500">/kg</span></span>
+              </div>
+              <div>
+                <span class="text-slate-500 text-[11px] block">Proyeksi Kuota Panen:</span>
+                <span class="font-bold text-amber-800">1.200 kg <span
+                    class="text-[10px] text-slate-500">(Pre-Order)</span></span>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs pt-2 border-t border-amber-100">
+              <div class="flex items-center gap-1.5 text-amber-500 font-bold">
+                ★ 4.9 <span class="text-slate-400 font-normal">(19 Ulasan Musiman)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openReviewModal('Pak Dadang', 'Kebun Ciwidey Agro')"
+                  class="text-slate-600 hover:text-amber-800 font-bold px-2 py-1 text-xs">
+                  Lihat Review
+                </button>
+                <button onclick="openDealModal('Mangga Gedong Gincu', 'Pak Dadang', 22000, 'kg')"
+                  class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-3 py-1.5 rounded-lg transition shadow-xs">
+                  Pre-Order Panen →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Item 4: Sawi Hijau & Selada (Reguler) -->
+          <div
+            class="bg-white rounded-xl p-4 border border-slate-200 shadow-xs hover:border-emerald-500 transition listing-card"
+            data-season="regular" data-category="sayur" data-distance="8">
+            <div class="flex items-start justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xl">🥬</span>
+                <div>
+                  <h4 class="text-sm font-extrabold text-slate-900">Sawi Pakcoy & Selada Keriting</h4>
+                  <p class="text-xs text-slate-500 font-medium">Kang Yayan • Hidroponik Cisarua</p>
+                </div>
+              </div>
+              <span
+                class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                8 km • Panen Harian
+              </span>
+            </div>
+
+            <div class="mt-3 grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100 text-xs">
+              <div>
+                <span class="text-slate-500 text-[11px] block">Harga Patokan:</span>
+                <span class="font-extrabold text-slate-900 text-sm">Rp 12.000<span
+                    class="text-[11px] font-normal text-slate-500">/kg</span></span>
+              </div>
+              <div>
+                <span class="text-slate-500 text-[11px] block">Kapasitas Siap Kirim:</span>
+                <span class="font-bold text-emerald-800">90 kg <span class="text-[10px] text-slate-500">(Min. 5
+                    kg)</span></span>
+              </div>
+            </div>
+
+            <div class="mt-3 flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-1.5 text-amber-500 font-bold">
+                ★ 4.7 <span class="text-slate-400 font-normal">(34 Ulasan UMKM)</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <button onclick="openReviewModal('Kang Yayan', 'Hidroponik Cisarua')"
+                  class="text-slate-600 hover:text-emerald-700 font-bold px-2 py-1 text-xs">
+                  Lihat Review
+                </button>
+                <button onclick="openDealModal('Sawi Pakcoy & Selada', 'Kang Yayan', 12000, 'kg')"
+                  class="bg-emerald-700 hover:bg-emerald-800 text-white font-bold px-3 py-1.5 rounded-lg transition shadow-xs">
+                  Tawar Harga →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+  </main>
+
+  <!-- MODAL: SISTEM TAWAR-MENAWAR DUA ARAH (inDrive Style Bid) -->
+  <div id="modal-deal"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[2000] hidden flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 relative animate-in fade-in zoom-in duration-150">
+      <button onclick="closeDealModal()"
+        class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="flex items-center space-x-3 mb-4">
+        <div
+          class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-xl">
+          🤝
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900" id="modal-deal-title">Ajukan Penawaran Harga (Bidding)
+          </h3>
+          <p class="text-xs text-slate-500" id="modal-deal-farmer">Petani: Pak Asep Ridwan</p>
+        </div>
+      </div>
+
+      <!-- Current State Display -->
+      <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs mb-4 space-y-1.5">
+        <div class="flex justify-between">
+          <span class="text-slate-500">Harga Acuan Patokan Petani:</span>
+          <span class="font-bold text-slate-800" id="modal-base-price">Rp 35.000 / kg</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-slate-500">Mekanisme Transaksi:</span>
+          <span class="font-semibold text-emerald-700">Tawar-Menawar Bebas Biaya Gateway</span>
+        </div>
+      </div>
+
+      <!-- Form Tawaran UMKM -->
+      <form id="bid-form" onsubmit="submitOffer(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Volume Kebutuhan (kg / unit)</label>
+          <div class="flex items-center">
+            <input type="number" id="offer-qty" required min="1" value="50"
+              class="w-full text-sm font-semibold border border-slate-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+              oninput="calculateTotal()">
+            <span class="ml-2 text-xs font-bold text-slate-500">kg</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Target Harga Penawaranmu (per kg)</label>
+          <div class="relative">
+            <span class="absolute left-3 top-2 text-sm font-bold text-slate-400">Rp</span>
+            <input type="number" id="offer-price" required step="500" value="32000"
+              class="w-full text-sm font-bold text-emerald-800 pl-10 pr-3 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-600 focus:outline-none"
+              oninput="calculateTotal()">
+          </div>
+          <p class="text-[11px] text-slate-500 mt-1">Rekomendasi harga tawar wajar: Rp 31.000 - Rp 34.000 / kg</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Metode Serah Terima & Pembayaran Langsung</label>
+          <select id="offer-delivery"
+            class="w-full text-xs font-medium border border-slate-300 rounded-lg px-3 py-2 bg-white focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+            <option value="pickup">Ambil Sendiri ke Kebun (COD Tunai saat Timbang)</option>
+            <option value="delivery">Antar oleh Petani / Armada Lokal (+ Estimasi Ongkir)</option>
+            <option value="transfer">Transfer Bank Langsung setelah Cek Kesegaran</option>
+          </select>
+        </div>
+
+        <!-- Perhitungan Total -->
+        <div class="p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex justify-between items-center text-xs">
+          <div>
+            <span class="text-slate-600 block">Total Nilai Penawaran:</span>
+            <span class="text-xs text-emerald-700 font-semibold" id="calc-summary">50 kg × Rp 32.000</span>
+          </div>
+          <div class="text-right">
+            <span class="text-base font-extrabold text-emerald-900 block" id="calc-total">Rp 1.600.000</span>
+            <span class="text-[10px] text-emerald-700 font-bold">Tanpa potongan fee admin</span>
+          </div>
+        </div>
+
+        <!-- Simulation Box for Counter Offer -->
+        <div id="counter-offer-box" class="hidden p-3 bg-amber-50 rounded-xl border border-amber-300 text-xs">
+          <p class="font-bold text-amber-900 flex items-center gap-1">
+            <span>⚡</span> Respon Cepat Petani (Counter-Offer Masuk):
+          </p>
+          <p class="text-slate-700 mt-1">
+            "Untuk 50 kg cabai super petik fajar, harga tengah pasnya di <strong>Rp 33.000/kg</strong> ya Bu Siti."
+          </p>
+          <div class="mt-2.5 flex items-center justify-end gap-2">
+            <button type="button" onclick="rejectCounter()"
+              class="px-2.5 py-1 text-slate-600 hover:text-slate-900 font-bold text-xs">Tolak</button>
+            <button type="button" onclick="acceptDeal(33000)"
+              class="px-3 py-1 bg-amber-600 hover:bg-amber-700 text-white font-bold rounded-md shadow-xs text-xs">
+              Sepakati Rp 33.000 (Deal Locked)
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2" id="offer-actions">
+          <button type="button" onclick="closeDealModal()"
+            class="px-4 py-2 border border-slate-300 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-50">
+            Batal
+          </button>
+          <button type="submit"
+            class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-sm transition">
+            Kirim Penawaran ke WhatsApp Petani
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REVIEW & VERIFIKASI MULTI-KRITERIA DENGAN BUKTI FOTO -->
+  <div id="modal-review"
+    class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-[2000] hidden flex items-center justify-center p-4">
+    <div
+      class="bg-white rounded-2xl max-w-xl w-full p-6 shadow-2xl border border-slate-200 relative max-h-[90vh] overflow-y-auto">
+      <button onclick="closeReviewModal()"
+        class="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1 rounded-lg">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+
+      <div class="flex items-center space-x-3 mb-4">
+        <div
+          class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 font-bold flex items-center justify-center text-xl">
+          ⭐
+        </div>
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900" id="review-modal-title">Ulasan Terverifikasi UMKM</h3>
+          <p class="text-xs text-slate-500" id="review-modal-subtitle">Petani: Pak Asep Ridwan • Kelompok Tani Cibodas
+          </p>
+        </div>
+      </div>
+
+      <!-- Rating Breakdown (3 Kriteria Sesuai Dokumen Spesifikasi) -->
+      <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 mb-5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <span class="text-2xl font-black text-slate-900">4.9</span>
+            <span class="text-xs text-slate-500 font-semibold">/ 5.0 (42 Transaksi Sukses)</span>
+          </div>
+          <span class="text-xs bg-emerald-100 text-emerald-800 font-bold px-2.5 py-1 rounded-full">
+            ✓ 100% Pembeli Riil
+          </span>
+        </div>
+
+        <div class="space-y-2 text-xs">
+          <div>
+            <div class="flex justify-between text-slate-600 font-medium mb-1">
+              <span>Kesegaran Produk (Freshness Score)</span>
+              <span class="font-bold text-slate-800">4.9 / 5</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-emerald-600 h-full rounded-full" style="width: 98%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-slate-600 font-medium mb-1">
+              <span>Akurasi Grade Sortir (Grade A/B)</span>
+              <span class="font-bold text-slate-800">4.8 / 5</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-emerald-600 h-full rounded-full" style="width: 96%"></div>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-slate-600 font-medium mb-1">
+              <span>Ketepatan Waktu & Komunikasi WhatsApp</span>
+              <span class="font-bold text-slate-800">5.0 / 5</span>
+            </div>
+            <div class="w-full bg-slate-200 h-1.5 rounded-full overflow-hidden">
+              <div class="bg-emerald-600 h-full rounded-full" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sample Verified Reviews with Photos from MinIO Storage -->
+      <div class="space-y-4 mb-4">
+        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">Ulasan Terbaru dengan Bukti Foto</h4>
+
+        <!-- Review Card 1 -->
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2 text-xs">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span
+                class="w-6 h-6 rounded-full bg-emerald-700 text-white flex items-center justify-center font-bold text-[10px]">WK</span>
+              <div>
+                <span class="font-bold text-slate-900 block">Warung Katering Bu Endang</span>
+                <span class="text-[10px] text-slate-400">Order #HB-2026-081 • 40 kg Cabai Merah</span>
+              </div>
+            </div>
+            <span class="text-amber-500 font-bold">★★★★★</span>
+          </div>
+          <p class="text-slate-700 leading-relaxed">
+            "Cabai segar sekali baru dipetik pagi hari, tidak ada yang busuk atau layu. Ditimbang digital bareng di
+            kebun sangat transparan. Mantap Pak Asep!"
+          </p>
+          <!-- Mockup Foto Bukti MinIO -->
+          <div class="flex gap-2 pt-1">
+            <div
+              class="w-16 h-16 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xs text-emerald-800 font-bold">
+              📸 Bukti 1
+            </div>
+            <div
+              class="w-16 h-16 rounded-lg bg-emerald-50 border border-emerald-200 flex items-center justify-center text-xs text-emerald-800 font-bold">
+              📸 Timbangan
+            </div>
+          </div>
+          <div class="mt-2 bg-slate-50 p-2 rounded-lg border-l-2 border-emerald-600 text-[11px] text-slate-600">
+            <span class="font-bold text-slate-800">Tanggapan Petani:</span> "Terima kasih Bu Endang, langganan terus ya
+            untuk kateringnya!"
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center pt-2">
+        <button onclick="closeReviewModal()"
+          class="w-full py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs">
+          Tutup Ulasan
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER SPESIFIKASI PROTOTIPE -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+    <div
+      class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-500 gap-2">
+      <p>© 2026 HarvestIn Indonesia • Arsitektur Node.js Express, PostGIS & MinIO S3</p>
+      <div class="flex items-center space-x-4">
+        <span>Model Negosiasi inDrive Terbuka</span>
+        <span>•</span>
+        <span>Peta Radius Spasial OpenStreetMap</span>
+        <span>•</span>
+        <span class="font-semibold text-emerald-700">Data Simulasi Prototipe</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- SCRIPT LOGIKA INTERAKTIF (PETA LEAFLET & NEGOSIASI) -->
+  <script>
+    // Inisialisasi Peta Leaflet (Pusat di Bandung Raya)
+    const mapCenter = [-6.8242, 107.6180];
+    const map = L.map('map').setView(mapCenter, 11);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Titik UMKM (Warung Bu Siti)
+    const umkmIcon = L.divIcon({
+      className: 'custom-div-icon',
+      html: `<div style="background-color: #0f172a; color: white; width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 16px; border: 3px solid white; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.2);">🏪</div>`,
+      iconSize: [34, 34],
+      iconAnchor: [17, 17]
+    });
+    L.marker([-6.9175, 107.5750], { icon: umkmIcon }).addTo(map)
+      .bindPopup(`
+        <div style="padding: 12px; font-family: 'Nunito Sans', sans-serif;">
+          <h4 style="font-weight: 800; font-size: 13px; margin: 0 0 4px 0; color: #0f172a;">Lokasi Warung Bu Siti (UMKM)</h4>
+          <p style="margin: 0; font-size: 11px; color: #64748b;">Titik acuan radius pencarian komoditas pertanian terdekat.</p>
+        </div>
+      `);
+
+    // Data Petani Mockup sesuai Dokumen Spesifikasi
+    const farmers = [
+      {
+        id: 1,
+        name: "Pak Asep Ridwan",
+        group: "Kelompok Tani Cibodas Mandiri",
+        lat: -6.8150,
+        lng: 107.6719,
+        commodity: "Cabai Rawit Merah Domba",
+        price: 35000,
+        status: "ready",
+        season: "regular",
+        category: "rempah",
+        distance: "12 km",
+        rating: 4.9
+      },
+      {
+        id: 2,
+        name: "Ibu Warsini",
+        group: "Tani Makmur Lembang",
+        lat: -6.8040,
+        lng: 107.6200,
+        commodity: "Bawang Merah Super",
+        price: 28000,
+        status: "ready",
+        season: "regular",
+        category: "rempah",
+        distance: "18 km",
+        rating: 4.8
+      },
+      {
+        id: 3,
+        name: "Pak Dadang",
+        group: "Kebun Ciwidey Agro",
+        lat: -7.0850,
+        lng: 107.4500,
+        commodity: "Mangga Gedong Gincu",
+        price: 22000,
+        status: "preorder",
+        season: "seasonal",
+        category: "buah",
+        distance: "24 km",
+        rating: 4.9
+      },
+      {
+        id: 4,
+        name: "Kang Yayan",
+        group: "Hidroponik Cisarua",
+        lat: -6.7900,
+        lng: 107.5600,
+        commodity: "Sawi Pakcoy & Selada",
+        price: 12000,
+        status: "ready",
+        season: "regular",
+        category: "sayur",
+        distance: "8 km",
+        rating: 4.7
+      }
+    ];
+
+    let currentCircle = null;
+    let markersLayer = L.layerGroup().addTo(map);
+
+    function drawRadiusCircle(radiusKm) {
+      if (currentCircle) {
+        map.removeLayer(currentCircle);
+      }
+      currentCircle = L.circle([-6.9175, 107.5750], {
+        color: '#2e7d32',
+        fillColor: '#2e7d32',
+        fillOpacity: 0.08,
+        radius: radiusKm * 1000
+      }).addTo(map);
+    }
+
+    function renderMarkers(filteredFarmers) {
+      markersLayer.clearLayers();
+      filteredFarmers.forEach(f => {
+        const isReady = f.status === 'ready';
+        const color = isReady ? '#2e7d32' : '#f59e0b';
+        const emoji = isReady ? '🌿' : '🗓️';
+
+        const customIcon = L.divIcon({
+          className: 'custom-pin',
+          html: `<div style="background-color: ${color}; color: white; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 14px; border: 2.5px solid white; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.25); cursor: pointer;">${emoji}</div>`,
+          iconSize: [32, 32],
+          iconAnchor: [16, 16]
+        });
+
+        const marker = L.marker([f.lat, f.lng], { icon: customIcon });
+
+        const popupContent = `
+          <div style="padding: 12px; font-family: 'Nunito Sans', sans-serif; width: 220px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 10px; font-weight: 800; text-transform: uppercase; color: ${color};">${isReady ? 'Ready Stock' : 'Panen Musiman'}</span>
+              <span style="font-size: 10px; font-weight: 700; color: #64748b;">${f.distance}</span>
+            </div>
+            <h4 style="font-weight: 800; font-size: 13px; margin: 0 0 2px 0; color: #0f172a;">${f.name}</h4>
+            <p style="margin: 0 0 6px 0; font-size: 11px; color: #64748b;">${f.group}</p>
+            <div style="background-color: #f1f5f9; padding: 6px; border-radius: 6px; font-size: 11px; margin-bottom: 8px;">
+              <strong>${f.commodity}</strong><br>
+              <span style="color: #2e7d32; font-weight: 800;">Rp ${f.price.toLocaleString('id-ID')} / kg</span>
+            </div>
+            <button onclick="openDealModal('${f.commodity}', '${f.name}', ${f.price}, 'kg')" style="width: 100%; background-color: #2e7d32; color: white; border: none; padding: 6px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; cursor: pointer;">
+              Tawar Harga Langsung
+            </button>
+          </div>
+        `;
+
+        marker.bindPopup(popupContent);
+        markersLayer.addLayer(marker);
+      });
+    }
+
+    // Inisialisasi awal peta
+    drawRadiusCircle(20);
+    renderMarkers(farmers);
+
+    // Filter Logic
+    function updateRadius(val) {
+      document.getElementById('radius-val').innerText = `< ${val} km`;
+      drawRadiusCircle(val);
+      filterAll();
+    }
+
+    let activeSeason = 'all';
+    function filterSeason(season) {
+      activeSeason = season;
+      const tabAll = document.getElementById('tab-all');
+      const tabReg = document.getElementById('tab-regular');
+      const tabSea = document.getElementById('tab-seasonal');
+
+      [tabAll, tabReg, tabSea].forEach(b => {
+        b.className = "px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900 transition";
+      });
+
+      if (season === 'all') {
+        tabAll.className = "px-3 py-1.5 rounded-lg bg-white text-emerald-800 shadow-xs font-bold transition";
+      } else if (season === 'regular') {
+        tabReg.className = "px-3 py-1.5 rounded-lg bg-white text-emerald-800 shadow-xs font-bold transition";
+      } else if (season === 'seasonal') {
+        tabSea.className = "px-3 py-1.5 rounded-lg bg-white text-emerald-800 shadow-xs font-bold flex items-center gap-1 transition";
+      }
+
+      filterAll();
+    }
+
+    function filterCategory(cat) {
+      filterAll();
+    }
+
+    function filterAll() {
+      const radiusKm = parseInt(document.getElementById('radius-slider').value);
+      const cat = document.getElementById('category-filter').value;
+
+      const filtered = farmers.filter(f => {
+        const distNum = parseInt(f.distance);
+        const matchRadius = distNum <= radiusKm;
+        const matchSeason = (activeSeason === 'all') || (f.season === activeSeason);
+        const matchCat = (cat === 'all') || (f.category === cat);
+        return matchRadius && matchSeason && matchCat;
+      });
+
+      renderMarkers(filtered);
+      document.getElementById('found-count').innerText = `Menampilkan ${filtered.length} Kebun Tani`;
+
+      // Filter DOM cards
+      const cards = document.querySelectorAll('.listing-card');
+      cards.forEach(c => {
+        const cDist = parseInt(c.dataset.distance);
+        const cSeason = c.dataset.season;
+        const cCat = c.dataset.category;
+
+        const show = (cDist <= radiusKm) &&
+          (activeSeason === 'all' || cSeason === activeSeason) &&
+          (cat === 'all' || cCat === cat);
+
+        c.style.display = show ? 'block' : 'none';
+      });
+    }
+
+    function resetFilters() {
+      document.getElementById('radius-slider').value = 20;
+      document.getElementById('radius-val').innerText = `< 20 km`;
+      document.getElementById('category-filter').value = 'all';
+      filterSeason('all');
+    }
+
+    // Modal Deal & Bidding Logic (inDrive Style)
+    let currentCommodityPrice = 35000;
+    function openDealModal(commodity, farmer, basePrice, unit) {
+      currentCommodityPrice = basePrice;
+      document.getElementById('modal-deal-title').innerText = `Ajukan Penawaran: ${commodity}`;
+      document.getElementById('modal-deal-farmer').innerText = `Pemasok Tangan Pertama: ${farmer}`;
+      document.getElementById('modal-base-price').innerText = `Rp ${basePrice.toLocaleString('id-ID')} / ${unit}`;
+
+      // Default initial offer (8%-10% below base)
+      const suggestedOffer = Math.round(basePrice * 0.91 / 500) * 500;
+      document.getElementById('offer-price').value = suggestedOffer;
+      calculateTotal();
+
+      document.getElementById('counter-offer-box').classList.add('hidden');
+      document.getElementById('offer-actions').classList.remove('hidden');
+      document.getElementById('modal-deal').classList.remove('hidden');
+    }
+
+    function closeDealModal() {
+      document.getElementById('modal-deal').classList.add('hidden');
+    }
+
+    function calculateTotal() {
+      const qty = parseFloat(document.getElementById('offer-qty').value) || 0;
+      const price = parseFloat(document.getElementById('offer-price').value) || 0;
+      const total = qty * price;
+
+      document.getElementById('calc-summary').innerText = `${qty} kg × Rp ${price.toLocaleString('id-ID')}`;
+      document.getElementById('calc-total').innerText = `Rp ${total.toLocaleString('id-ID')}`;
+    }
+
+    function submitOffer(e) {
+      e.preventDefault();
+      const qty = document.getElementById('offer-qty').value;
+      const price = document.getElementById('offer-price').value;
+
+      // Simulasi trigger WhatsApp & respon balik counter-offer ala inDrive
+      alert(`Tawaran diajukan senilai Rp ${parseInt(price).toLocaleString('id-ID')}/kg untuk ${qty} kg!\nNotifikasi pesan terkirim ke WhatsApp Petani.`);
+
+      // Tampilkan simulasi counter offer masuk dari petani
+      document.getElementById('counter-offer-box').classList.remove('hidden');
+    }
+
+    function acceptDeal(agreedPrice) {
+      alert(`🎉 KESEPAKATAN TERKUNCI (Deal Locked)!\nHarga disepakati pada Rp ${agreedPrice.toLocaleString('id-ID')}/kg.\nNota kesepakatan terbit, silakan lakukan pelunasan langsung saat serah terima panen (COD/Transfer).`);
+      closeDealModal();
+    }
+
+    function rejectCounter() {
+      alert("Tawaran balik ditolak. Negosiasi ditutup.");
+      closeDealModal();
+    }
+
+    // Modal Review
+    function openReviewModal(name, group) {
+      document.getElementById('review-modal-subtitle').innerText = `Petani: ${name} • ${group}`;
+      document.getElementById('modal-review').classList.remove('hidden');
+    }
+
+    function closeReviewModal() {
+      document.getElementById('modal-review').classList.add('hidden');
+    }
+  </script>
+</body>
+
+</html>
