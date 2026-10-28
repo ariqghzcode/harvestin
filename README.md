@@ -37,6 +37,12 @@ HarvestIn adalah platform digital berbasis lokasi (*location-based service*) yan
    - Hanya UMKM dengan nomor order transaksi riil yang dapat memberi ulasan (*100% Pembeli Riil*).
    - Penilaian berbasis 3 kriteria: **Kesegaran Produk**, **Akurasi Grade Sortir**, dan **Ketepatan Waktu**.
    - Dilengkapi bukti foto timbangan/produk fisik yang tersimpan aman di MinIO Object Storage serta fitur tanggapan resmi petani.
+5. **🔐 Autentikasi Pengguna & Kontrol Akses Berbasis Peran (RBAC - Role-Based Access Control):**
+   - Mendukung registrasi dan login terpisah dengan otorisasi JWT untuk 3 peran (*Role*):
+     - **`umkm`**: Pelaku usaha kuliner/warung makan (otomatis terhubung dengan profil warung & kecamatan).
+     - **`farmer`**: Petani pemasok pangan / kelompok tani (otomatis terhubung dengan profil kebun & poktan).
+     - **`admin`**: Administrator pengelola platform.
+   - Dilengkapi tombol cepat *1-Click Demo Login* di antarmuka modal untuk kemudahan demonstrasi pengujian.
 
 ---
 
@@ -288,14 +294,15 @@ harvestin/
 ├── backend/                             # Server Express.js (JavaScript Murni)
 │   ├── src/
 │   │   ├── config/                      # Konfigurasi Database PostgreSQL & MinIO S3
-│   │   ├── controllers/                 # Logika Bisnis (Petani, Order Bidding, Ulasan)
-│   │   ├── middlewares/                 # Multer Upload (MemoryStorage), Auth, Error Handler
+│   │   ├── controllers/                 # Logika Bisnis (Auth, Petani, Order Bidding, Ulasan)
+│   │   ├── middlewares/                 # Multer Upload (MemoryStorage), Auth JWT, RBAC, Error Handler
 │   │   ├── migrations/                  # Berkas Migrasi Sequelize CLI
-│   │   ├── models/                      # Model Data Sequelize (User, Farmer, Order, Review)
+│   │   ├── models/                      # Model Data Sequelize (User, Farmer, Order, Review, UMKM)
 │   │   ├── routes/                      # Rute API RESTful (/api/v1)
 │   │   ├── scripts/                     # Script Migrasi (migrate.js) & MinIO (setupMinio.js)
 │   │   └── seeders/                     # Data Awal Petani, UMKM, dan Komoditas
 │   ├── tests/                           # 🧪 KHUSUS UNIT TEST BACKEND (node --test)
+│   │   ├── auth.test.js                 # Unit Test: Registrasi, Login, Validasi & RBAC
 │   │   ├── farmers.test.js              # Unit Test: Pencarian Geospasial & Filter
 │   │   ├── orders.test.js               # Unit Test: Alur inDrive Bidding & Deal Locked
 │   │   ├── reviews.test.js              # Unit Test: Ulasan Terverifikasi & 3 Kriteria
@@ -307,20 +314,33 @@ harvestin/
 │
 ├── frontend/                            # Klien Web Next.js (TypeScript + Tailwind)
 │   ├── e2e/                             # 🎭 KHUSUS PLAYWRIGHT E2E TEST SUITE
+│   │   ├── auth-rbac.spec.js            # E2E Test: Auth Modal, Halaman Login/Register, 1-Click Demo & RBAC
 │   │   ├── harvestin-ui.spec.js         # 5 Alur Pengguna Peta, Bidding & Review UI
 │   │   └── api-scenarios.spec.js        # 19 Skenario Sukses & Gagal Integrasi API
 │   ├── playwright.config.js             # Konfigurasi Playwright & Jeda Slow-Motion
+│   ├── public/
+│   │   └── illustration-auth.png        # Ilustrasi Alokasi Panen Adil dari login_template
 │   ├── src/
-│   │   ├── app/                         # App Router Next.js (page.tsx, layout.tsx)
+│   │   ├── app/
+│   │   │   ├── layout.tsx               # Root Layout dengan AuthProvider
+│   │   │   ├── page.tsx                 # Beranda Peta Geospasial & Komoditas
+│   │   │   ├── login/page.tsx           # Halaman Login & Register (Sesuai login_template/code.html)
+│   │   │   └── register/page.tsx        # Redirect ke /login?mode=register
 │   │   ├── components/
 │   │   │   ├── layout/                  # TopAppBar, FilterBar, Footer
 │   │   │   ├── listings/                # BiddingBanner, ListingCard, ListingList
 │   │   │   ├── map/                     # Komponen Peta Interaktif LeafletMap
-│   │   │   └── modals/                  # DealModal (inDrive), ReviewModal (Multi-Kriteria)
+│   │   │   └── modals/                  # AuthModal, DealModal (inDrive), ReviewModal (Multi-Kriteria)
+│   │   ├── context/                     # AuthContext (State Management JWT & RBAC)
 │   │   ├── services/                    # API Client Helper (fetch ke backend)
 │   │   └── types/                       # Definisi Tipe TypeScript
 │   ├── package.json                     # Dependensi Frontend & Script E2E Playwright
 │   └── tailwind.config.ts               # Konfigurasi Tema & Warna
+│
+├── login_template/                      # Template Desain Login & Register
+│   ├── DESIGN.md                        # Panduan Desain Sistem, Palet Warna & Tipografi
+│   ├── code.html                        # Mockup Acuan Layout Split 2 Kolom Login/Register
+│   └── screen.png                       # Tangkapan Layar Prototipe
 │
 ├── mockup/
 │   └── code.html                        # Prototipe & Acuan Standar Visual HarvestIn
@@ -332,23 +352,40 @@ harvestin/
 
 ---
 
+## 🔑 Akun Uji Coba Demo (Demo Credentials)
+
+Untuk pengujian cepat baik manual maupun otomatis:
+
+| Peran (Role) | Alamat Email | Kata Sandi | Deskripsi |
+| :--- | :--- | :--- | :--- |
+| **UMKM Kuliner** | `busiti@warung.id` | `HarvestIn2026!` | Profil Warung Bu Siti, Bandung Kulon |
+| **Petani Pemasok** | `pakasepridwan@petani.id` | `HarvestIn2026!` | Kebun Cabai Rawit Cibodas Mandiri |
+
+---
+
 ## 📡 Daftar Endpoint API Utama
 
 Base URL: `http://localhost:5000/api/v1`
 
-### 1. Peta & Pencarian Petani Terdekat
+### 1. Autentikasi Pengguna & RBAC
+- `POST /auth/register` — Mendaftarkan pengguna baru dengan peran `umkm` atau `farmer` (termasuk pembuatan profil otomatis).
+- `POST /auth/login` — Autentikasi email dan kata sandi, mengembalikan token JWT bertanda tangan.
+- `GET /auth/me` — Mengambil data profil pengguna yang sedang login (*Bearer Token*).
+- `GET /umkm/current` — Mengambil profil aktif UMKM untuk titik acuan peta geospasial.
+
+### 2. Peta & Pencarian Petani Terdekat
 - `GET /farmers/nearby?lat=-6.9175&lng=107.5750&radius_km=20` — Mengambil petani dalam radius (km) berurutan dari yang terdekat.
 - `GET /farmers/nearby?season_type=seasonal` — Filter panen musiman (*pre-order*).
 - `GET /farmers/nearby?category=rempah` — Filter kategori komoditas.
 - `GET /farmers/:id` — Detail profil dan komoditas petani tertentu.
 
-### 2. Alur Tawar-Menawar Dua Arah (inDrive Bidding)
+### 3. Alur Tawar-Menawar Dua Arah (inDrive Bidding)
 - `POST /orders/bid` — UMKM mengajukan kuantitas dan harga penawaran awal.
 - `POST /orders/:id/counter` — Petani mengajukan harga tawar balik (*counter-offer*).
 - `POST /orders/:id/accept-deal` — Mengunci kesepakatan akhir (*Deal Locked*) dan menerbitkan nota transaksi.
 - `GET /orders/:id` — Mengambil status dan rincian kesepakatan pesanan.
 
-### 3. Ulasan Terverifikasi & Reputasi
+### 4. Ulasan Terverifikasi & Reputasi
 - `GET /reviews/farmer/:farmerId` — Mengambil daftar ulasan riil dengan rincian 3 kriteria skor.
 - `POST /reviews` — Menambahkan ulasan terverifikasi baru (*multipart/form-data* dengan unggah foto ke MinIO).
 - `PATCH /reviews/:id/reply` — Petani memberikan tanggapan resmi atas ulasan pembeli.

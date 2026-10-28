@@ -34,7 +34,8 @@ app.use(
 // Rate Limiting
 const limiter = rateLimit({
   windowMs: parseInt(process.env.RATE_LIMIT_WINDOW_MS || '900000', 10), // 15 mins
-  max: parseInt(process.env.RATE_LIMIT_MAX || '200', 10),
+  max: parseInt(process.env.RATE_LIMIT_MAX || '5000', 10),
+  skip: () => process.env.NODE_ENV === 'test',
   message: {
     success: false,
     error: {

@@ -5,8 +5,15 @@ import { Farmer } from '@/types';
 
 interface ListingCardProps {
   farmer: Farmer;
-  onOpenDeal: (commodity: string, farmerName: string, price: number, unit: string) => void;
-  onOpenReview: (farmerName: string, groupName: string) => void;
+  onOpenDeal: (
+    commodity: string,
+    farmerName: string,
+    price: number,
+    unit: string,
+    farmerId?: string | number,
+    listingId?: string
+  ) => void;
+  onOpenReview: (farmerName: string, groupName: string, farmerId?: string | number) => void;
 }
 
 export const ListingCard: React.FC<ListingCardProps> = ({
@@ -92,7 +99,7 @@ export const ListingCard: React.FC<ListingCardProps> = ({
         <div className="flex items-center gap-2">
           <button
             type="button"
-            onClick={() => onOpenReview(farmer.name, farmer.group)}
+            onClick={() => onOpenReview(farmer.name, farmer.group, farmer.id)}
             className={`font-bold px-2 py-1 text-xs cursor-pointer ${
               isSeasonal
                 ? 'text-slate-600 hover:text-amber-800'
@@ -103,7 +110,9 @@ export const ListingCard: React.FC<ListingCardProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onOpenDeal(farmer.commodity, farmer.name, farmer.price, farmer.unit)}
+            onClick={() =>
+              onOpenDeal(farmer.commodity, farmer.name, farmer.price, farmer.unit, farmer.id, farmer.listingId)
+            }
             className={`font-bold px-3 py-1.5 rounded-lg transition shadow-xs cursor-pointer text-white ${
               isSeasonal
                 ? 'bg-amber-600 hover:bg-amber-700'

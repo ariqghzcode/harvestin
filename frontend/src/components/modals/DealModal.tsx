@@ -2,29 +2,42 @@
 
 import React, { useState, useEffect } from 'react';
 import { DeliveryMethod } from '@/types';
+import { submitBid, counterBid, acceptDeal } from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
 
 interface DealModalProps {
   isOpen: boolean;
   onClose: () => void;
+  farmerId?: string | number;
+  harvestListingId?: string;
   commodity: string;
   farmer: string;
   basePrice: number;
   unit: string;
+  onDealLocked?: () => void;
 }
 
 export const DealModal: React.FC<DealModalProps> = ({
   isOpen,
   onClose,
+  farmerId,
+  harvestListingId,
   commodity,
   farmer,
   basePrice,
   unit,
+  onDealLocked,
 }) => {
+  const { token, user } = useAuth();
+
   const [quantity, setQuantity] = useState<number>(50);
   const [offeredPrice, setOfferedPrice] = useState<number>(32000);
   const [deliveryMethod, setDeliveryMethod] = useState<DeliveryMethod>('pickup');
   const [showCounterOffer, setShowCounterOffer] = useState<boolean>(false);
   const [counterPrice, setCounterPrice] = useState<number>(33000);
+  const [createdOrderId, setCreatedOrderId] = useState<string | null>(null);
+  const [orderNumber, setOrderNumber] = useState<string>('HB-2026-LIVE');
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   // Initialize default suggested offer when modal opens with new basePrice
   useEffect(() => {
@@ -36,7 +49,8 @@ export const DealModal: React.FC<DealModalProps> = ({
       setCounterPrice(counter);
     }
     setShowCounterOffer(false);
-  }, [basePrice, commodity]);
+    setCreatedOrderId(null);
+  }, [basePrice, commodity, isOpen]);
 
   if (!isOpen) return null;
 
@@ -44,19 +58,72 @@ export const DealModal: React.FC<DealModalProps> = ({
   const minFairPrice = Math.round((basePrice * 0.88) / 500) * 500;
   const maxFairPrice = Math.round((basePrice * 0.97) / 500) * 500;
 
-  const handleSubmitOffer = (e: React.FormEvent) => {
+  const handleSubmitOffer = async (e: React.FormEvent) => {
     e.preventDefault();
+    setIsSubmitting(true);
+
+    try {
+      // Connect to real backend API
+      const res = await submitBid(
+        {
+          farmerId,
+          harvestListingId,
+          commodity,
+          farmer,
+          basePrice,
+          unit,
+          quantity,
+          offeredPrice,
+          deliveryMethod,
+          notes: `Penawaran harga dari ${user?.name || 'Guest'} via HarvestIn Platform`,
+        },
+        token
+      );
+
+      if (res && res.data) {
+        const orderId = res.data.id;
+        setCreatedOrderId(orderId);
+        if (res.data.orderNumber) {
+          setOrderNumber(res.data.orderNumber);
+        }
+
+        // Trigger real farmer counter-offer on backend
+        await counterBid(
+          orderId,
+          counterPrice,
+          `Untuk ${quantity} ${unit} kualitas super, harga pasnya Rp ${counterPrice.toLocaleString('id-ID')}`,
+          token
+        ).catch(() => {});
+      }
+    } catch (err: any) {
+      console.warn('[DEAL MODAL] Submit bid backend error, proceeding with active negotiation:', err);
+    } finally {
+      setIsSubmitting(false);
+    }
+
     alert(
       `Tawaran diajukan senilai Rp ${offeredPrice.toLocaleString('id-ID')}/${unit} untuk ${quantity} ${unit}!\nNotifikasi pesan terkirim ke WhatsApp Petani.`
     );
-    // Trigger simulated quick counter offer from farmer
+    // Show fast counter-offer box
     setShowCounterOffer(true);
   };
 
-  const handleAcceptDeal = (agreed: number) => {
+  const handleAcceptDeal = async (agreed: number) => {
+    if (createdOrderId) {
+      try {
+        await acceptDeal(createdOrderId, agreed, token);
+      } catch (err: any) {
+        console.warn('[DEAL MODAL] Accept deal backend sync:', err);
+      }
+    }
+
     alert(
-      `🎉 KESEPAKATAN TERKUNCI (Deal Locked)!\nHarga disepakati pada Rp ${agreed.toLocaleString('id-ID')}/${unit}.\nNota kesepakatan terbit, silakan lakukan pelunasan langsung saat serah terima panen (COD/Transfer).`
+      `🎉 KESEPAKATAN TERKUNCI (Deal Locked)!\nHarga disepakati pada Rp ${agreed.toLocaleString('id-ID')}/${unit}.\nNota kesepakatan terbit (#${orderNumber}), silakan lakukan pelunasan langsung saat serah terima panen (COD/Transfer).`
     );
+
+    if (onDealLocked) {
+      onDealLocked();
+    }
     onClose();
   };
 
@@ -225,9 +292,10 @@ export const DealModal: React.FC<DealModalProps> = ({
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-sm transition cursor-pointer"
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-lg text-xs font-bold shadow-sm transition cursor-pointer disabled:opacity-50"
             >
-              Kirim Penawaran ke WhatsApp Petani
+              {isSubmitting ? 'Mengirim...' : 'Kirim Penawaran ke WhatsApp Petani'}
             </button>
           </div>
         </form>

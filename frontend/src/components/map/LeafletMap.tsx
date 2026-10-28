@@ -8,7 +8,14 @@ interface LeafletMapProps {
   farmers: Farmer[];
   umkm: UmkmLocation;
   radiusKm: number;
-  onOpenDeal: (commodity: string, farmerName: string, price: number, unit: string) => void;
+  onOpenDeal: (
+    commodity: string,
+    farmerName: string,
+    price: number,
+    unit: string,
+    farmerId?: string | number,
+    listingId?: string
+  ) => void;
 }
 
 export const LeafletMap: React.FC<LeafletMapProps> = ({
@@ -47,8 +54,8 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
         .addTo(map)
         .bindPopup(`
           <div style="padding: 12px; font-family: var(--font-nunito-sans), sans-serif;">
-            <h4 style="font-weight: 800; font-size: 13px; margin: 0 0 4px 0; color: #0f172a;">Lokasi ${umkm.name} (${umkm.businessType})</h4>
-            <p style="margin: 0; font-size: 11px; color: #64748b;">Titik acuan radius pencarian komoditas pertanian terdekat.</p>
+            <h4 style="font-weight: 800; font-size: 13px; margin: 0 0 4px 0; color: #0f172a;">${umkm.name === 'Guest' ? 'Titik Acuan Pencarian (Mode Tamu)' : `Lokasi ${umkm.name} (${umkm.businessType})`}</h4>
+            <p style="margin: 0; font-size: 11px; color: #64748b;">${umkm.name === 'Guest' ? `Koordinat acuan pencarian komoditas pertanian terdekat di ${umkm.district}.` : 'Titik acuan radius pencarian komoditas pertanian terdekat.'}</p>
           </div>
         `);
 
@@ -138,7 +145,7 @@ export const LeafletMap: React.FC<LeafletMapProps> = ({
       ctaBtn.style.cursor = 'pointer';
 
       ctaBtn.onclick = () => {
-        onOpenDeal(f.commodity, f.name, f.price, f.unit);
+        onOpenDeal(f.commodity, f.name, f.price, f.unit, f.id, f.listingId);
       };
 
       popupContent.appendChild(ctaBtn);

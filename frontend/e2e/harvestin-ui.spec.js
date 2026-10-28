@@ -24,9 +24,9 @@ test.describe('HarvestIn - E2E UI & User Journey Tests (Playwright)', () => {
     const b2bBadge = page.locator('header span:has-text("B2B First Supplier")');
     await expect(b2bBadge).toBeVisible();
 
-    // Verify Business Location text
+    // Verify Business Location text (Guest mode by default)
     const locationText = page.locator('#current-location-text');
-    await expect(locationText).toContainText('Warung Bu Siti');
+    await expect(locationText).toContainText('Guest');
     await expect(locationText).toContainText('Bandung Kulon');
 
     // Verify Active Deal Notification Button

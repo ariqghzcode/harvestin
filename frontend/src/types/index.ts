@@ -2,6 +2,18 @@ export type SeasonType = 'all' | 'regular' | 'seasonal';
 export type CategorySlug = 'all' | 'rempah' | 'sayur' | 'buah' | 'palawija';
 export type HarvestStatus = 'ready' | 'preorder' | 'outofstock';
 export type DeliveryMethod = 'pickup' | 'delivery' | 'transfer';
+export type UserRole = 'umkm' | 'farmer' | 'admin';
+
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  phoneNumber: string;
+  role: UserRole;
+  avatarUrl?: string;
+  umkmProfile?: UmkmLocation;
+  farmerProfile?: any;
+}
 
 export interface UmkmLocation {
   id: string;
@@ -23,7 +35,9 @@ export interface Category {
 }
 
 export interface Farmer {
-  id: number;
+  id: string | number;
+  farmerProfileId?: string;
+  listingId?: string;
   name: string;
   group: string;
   address: string;
@@ -44,10 +58,12 @@ export interface Farmer {
   reviewCount: number;
   badgeText: string;
   harvestProjection?: string;
+  listings?: any[];
 }
 
 export interface VerifiedReview {
   id: string;
+  orderId?: string;
   orderNumber: string;
   farmerName: string;
   farmerGroup: string;
@@ -65,6 +81,8 @@ export interface VerifiedReview {
 }
 
 export interface DealOffer {
+  farmerId?: string | number;
+  harvestListingId?: string;
   commodity: string;
   farmer: string;
   basePrice: number;
@@ -72,5 +90,29 @@ export interface DealOffer {
   quantity: number;
   offeredPrice: number;
   deliveryMethod: DeliveryMethod;
+  paymentMethod?: string;
   notes?: string;
+}
+
+export interface OrderRecord {
+  id: string;
+  orderNumber: string;
+  farmerId: string;
+  umkmId: string;
+  harvestListingId?: string;
+  quantity: number;
+  unit: string;
+  listingPricePerUnit: number;
+  currentOfferedPrice: number;
+  agreedPricePerUnit?: number;
+  totalAgreedAmount?: number;
+  negotiationStatus: 'bidding' | 'counter_offered' | 'deal_agreed' | 'in_fulfillment' | 'ready_for_pickup' | 'completed' | 'cancelled' | 'rejected';
+  lastOfferedBy: 'umkm' | 'petani';
+  deliveryMethod: string;
+  paymentMethod: string;
+  notes?: string;
+  agreedAt?: string;
+  completedAt?: string;
+  createdAt: string;
+  updatedAt: string;
 }

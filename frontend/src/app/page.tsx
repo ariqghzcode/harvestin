@@ -8,9 +8,9 @@ import { ListingList } from '@/components/listings/ListingList';
 import { DealModal } from '@/components/modals/DealModal';
 import { ReviewModal } from '@/components/modals/ReviewModal';
 import { Footer } from '@/components/layout/Footer';
-import { initialUmkm, initialFarmers, initialReviews } from '@/data/mockData';
-import { SeasonType, CategorySlug, Farmer } from '@/types';
-import { fetchNearbyFarmers } from '@/services/api';
+import { SeasonType, CategorySlug, Farmer, UmkmLocation } from '@/types';
+import { fetchNearbyFarmers, fetchCurrentUmkm } from '@/services/api';
+import { useAuth } from '@/context/AuthContext';
 
 // Dynamic import of LeafletMap to avoid SSR 'window is not defined'
 const LeafletMap = dynamic(
@@ -28,10 +28,24 @@ const LeafletMap = dynamic(
   }
 );
 
+const defaultUmkmLocation: UmkmLocation = {
+  id: 'guest',
+  name: 'Guest',
+  businessType: 'Mode Tamu',
+  district: 'Bandung Kulon',
+  address: 'Bandung Kulon, Kota Bandung',
+  lat: -6.9175,
+  lng: 107.575,
+  initials: 'G',
+};
+
 export default function HomePage() {
+  const { token, user } = useAuth();
+
   const [radius, setRadius] = useState<number>(20);
   const [activeSeason, setActiveSeason] = useState<SeasonType>('all');
   const [activeCategory, setActiveCategory] = useState<CategorySlug>('all');
+  const [umkm, setUmkm] = useState<UmkmLocation>(defaultUmkmLocation);
 
   // Deal Modal State
   const [isDealOpen, setIsDealOpen] = useState<boolean>(false);
@@ -39,20 +53,40 @@ export default function HomePage() {
   const [selectedFarmerName, setSelectedFarmerName] = useState<string>('Pak Asep Ridwan');
   const [selectedPrice, setSelectedPrice] = useState<number>(35000);
   const [selectedUnit, setSelectedUnit] = useState<string>('kg');
+  const [selectedFarmerId, setSelectedFarmerId] = useState<string | number | undefined>(undefined);
+  const [selectedListingId, setSelectedListingId] = useState<string | undefined>(undefined);
 
   // Review Modal State
   const [isReviewOpen, setIsReviewOpen] = useState<boolean>(false);
-  const [reviewFarmer, setReviewFarmer] = useState<{ name: string; group: string }>({
-    name: 'Pak Asep Ridwan',
-    group: 'Kelompok Tani Cibodas Mandiri',
+  const [reviewFarmer, setReviewFarmer] = useState<{
+    id?: string | number;
+    name: string;
+    group: string;
+  }>({
+    id: undefined,
+    name: '',
+    group: '',
   });
 
-  const [farmers, setFarmers] = useState<Farmer[]>(initialFarmers);
+  const [farmers, setFarmers] = useState<Farmer[]>([]);
 
-  // Fetch farmers reactively from API or client fallback
+  // Fetch current UMKM profile from backend
   useEffect(() => {
     let isMounted = true;
-    fetchNearbyFarmers(radius, activeSeason, activeCategory).then((data) => {
+    fetchCurrentUmkm(token).then((data) => {
+      if (isMounted && data) {
+        setUmkm(data);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, [token, user]);
+
+  // Fetch farmers reactively from API based on real spatial filters
+  useEffect(() => {
+    let isMounted = true;
+    fetchNearbyFarmers(radius, activeSeason, activeCategory, umkm.lat, umkm.lng).then((data) => {
       if (isMounted) {
         setFarmers(data);
       }
@@ -60,25 +94,31 @@ export default function HomePage() {
     return () => {
       isMounted = false;
     };
-  }, [radius, activeSeason, activeCategory]);
-
-  const filteredFarmers = farmers;
+  }, [radius, activeSeason, activeCategory, umkm.lat, umkm.lng]);
 
   const handleOpenDeal = (
     commodity: string,
     farmerName: string,
     price: number,
-    unit: string
+    unit: string,
+    farmerId?: string | number,
+    listingId?: string
   ) => {
     setSelectedCommodity(commodity);
     setSelectedFarmerName(farmerName);
     setSelectedPrice(price);
     setSelectedUnit(unit);
+    setSelectedFarmerId(farmerId);
+    setSelectedListingId(listingId);
     setIsDealOpen(true);
   };
 
-  const handleOpenReview = (farmerName: string, groupName: string) => {
-    setReviewFarmer({ name: farmerName, group: groupName });
+  const handleOpenReview = (
+    farmerName: string,
+    groupName: string,
+    farmerId?: string | number
+  ) => {
+    setReviewFarmer({ id: farmerId, name: farmerName, group: groupName });
     setIsReviewOpen(true);
   };
 
@@ -92,9 +132,18 @@ export default function HomePage() {
     <div className="min-h-screen flex flex-col bg-[#f7f9ff] text-slate-800 antialiased">
       {/* 1. TOP APP BAR */}
       <TopAppBar
-        onOpenActiveDeal={() =>
-          handleOpenDeal('Cabai Rawit Merah Domba', 'Pak Asep Ridwan', 35000, 'kg')
-        }
+        umkm={umkm}
+        onOpenActiveDeal={() => {
+          const firstFarmer = farmers[0];
+          handleOpenDeal(
+            firstFarmer?.commodity || 'Cabai Rawit Merah Domba',
+            firstFarmer?.name || 'Pak Asep Ridwan',
+            firstFarmer?.price || 35000,
+            firstFarmer?.unit || 'kg',
+            firstFarmer?.id,
+            firstFarmer?.listingId
+          );
+        }}
       />
 
       {/* 2. SUBHEADER FILTER & CONTROL BAR */}
@@ -113,15 +162,15 @@ export default function HomePage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* SISI KIRI: PETA GEOSPASIAL PROXIMITY (7 Kolom Desktop) */}
           <LeafletMap
-            farmers={filteredFarmers}
-            umkm={initialUmkm}
+            farmers={farmers}
+            umkm={umkm}
             radiusKm={radius}
             onOpenDeal={handleOpenDeal}
           />
 
           {/* SISI KANAN: LISTING KOMODITAS & SISTEM TAWAR-MENAWAR (5 Kolom Desktop) */}
           <ListingList
-            farmers={filteredFarmers}
+            farmers={farmers}
             onOpenDeal={handleOpenDeal}
             onOpenReview={handleOpenReview}
           />
@@ -132,6 +181,8 @@ export default function HomePage() {
       <DealModal
         isOpen={isDealOpen}
         onClose={() => setIsDealOpen(false)}
+        farmerId={selectedFarmerId}
+        harvestListingId={selectedListingId}
         commodity={selectedCommodity}
         farmer={selectedFarmerName}
         basePrice={selectedPrice}
@@ -142,9 +193,9 @@ export default function HomePage() {
       <ReviewModal
         isOpen={isReviewOpen}
         onClose={() => setIsReviewOpen(false)}
+        farmerId={reviewFarmer.id}
         farmerName={reviewFarmer.name}
         farmerGroup={reviewFarmer.group}
-        reviews={initialReviews}
       />
 
       {/* 6. FOOTER */}

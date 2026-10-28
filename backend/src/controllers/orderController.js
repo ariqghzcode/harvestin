@@ -256,9 +256,42 @@ async function getOrderById(req, res) {
   });
 }
 
+async function getOrders(req, res) {
+  try {
+    const { status, farmerId, umkmId } = req.query;
+    const where = {};
+    if (status) where.negotiationStatus = status;
+    if (farmerId) where.farmerId = farmerId;
+    if (umkmId) where.umkmId = umkmId;
+
+    try {
+      const dbOrders = await Order.findAll({
+        where,
+        order: [['createdAt', 'DESC']],
+        limit: 50,
+      });
+      if (dbOrders && dbOrders.length > 0) {
+        return res.status(200).json({ success: true, count: dbOrders.length, data: dbOrders });
+      }
+    } catch (dbErr) {
+      // In-memory fallback
+    }
+
+    const memoryList = Array.from(inMemoryOrders.values());
+    return res.status(200).json({ success: true, count: memoryList.length, data: memoryList });
+  } catch (error) {
+    console.error('Error getOrders:', error);
+    return res.status(500).json({
+      success: false,
+      error: { code: 'SERVER_ERROR', message: 'Gagal mengambil daftar pesanan' },
+    });
+  }
+}
+
 module.exports = {
   createBid,
   counterOffer,
   acceptDeal,
   getOrderById,
+  getOrders,
 };

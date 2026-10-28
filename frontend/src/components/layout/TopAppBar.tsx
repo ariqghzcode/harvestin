@@ -1,23 +1,62 @@
 'use client';
 
 import React from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { UmkmLocation } from '@/types';
 
 interface TopAppBarProps {
   onOpenActiveDeal: () => void;
   onUpdateLocation?: () => void;
+  umkm?: UmkmLocation;
 }
 
 export const TopAppBar: React.FC<TopAppBarProps> = ({
   onOpenActiveDeal,
   onUpdateLocation,
+  umkm,
 }) => {
+  const router = useRouter();
+  const { user, isAuthenticated, logout } = useAuth();
+
+  const isUserLoggedIn = Boolean(isAuthenticated && user);
+
+  const displayName = isUserLoggedIn
+    ? user!.name
+    : 'Guest';
+
+  const displaySubtitle = isUserLoggedIn
+    ? user!.role === 'farmer'
+      ? 'Petani Pemasok'
+      : user!.role === 'admin'
+      ? 'Administrator'
+      : 'UMKM Kuliner'
+    : 'Mode Tamu';
+
+  const displayDistrict = isUserLoggedIn
+    ? user?.umkmProfile?.district || umkm?.district || 'Bandung Kulon'
+    : umkm?.district || 'Bandung Kulon';
+
   const handleLocationClick = () => {
     if (onUpdateLocation) {
       onUpdateLocation();
     } else {
-      alert('Lokasi otomatis diperbarui via GPS');
+      alert(
+        isUserLoggedIn
+          ? `Titik usaha aktif: ${displayName} (${displayDistrict})`
+          : `Titik acuan pencarian: Guest (${displayDistrict})`
+      );
     }
   };
+
+  const initials = isUserLoggedIn
+    ? displayName
+        .split(' ')
+        .map((w) => w[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'G';
 
   return (
     <header className="bg-white border-b border-slate-200 sticky top-0 z-[1000] shadow-sm">
@@ -42,9 +81,11 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
 
         {/* Quick Search & Location Indicator */}
         <div className="hidden lg:flex items-center bg-slate-50 border border-slate-200 rounded-full px-3.5 py-1.5 text-xs text-slate-600 space-x-2">
-          <span className="text-emerald-700 font-bold">Titik Usaha:</span>
+          <span className="text-emerald-700 font-bold">
+            {isUserLoggedIn ? 'Titik Usaha:' : 'Titik Acuan:'}
+          </span>
           <span className="font-medium text-slate-800" id="current-location-text">
-            Warung Bu Siti (Bandung Kulon)
+            {isUserLoggedIn ? `${displayName} (${displayDistrict})` : `Guest (${displayDistrict})`}
           </span>
           <button
             onClick={handleLocationClick}
@@ -55,8 +96,9 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
           </button>
         </div>
 
-        {/* User Profile / Role Actions */}
+        {/* User Profile / Auth Actions */}
         <div className="flex items-center space-x-3">
+          {/* Active Deal Notification Bell */}
           <button
             onClick={onOpenActiveDeal}
             type="button"
@@ -76,17 +118,53 @@ export const TopAppBar: React.FC<TopAppBarProps> = ({
             <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-amber-500 rounded-full"></span>
           </button>
 
-          <div className="flex items-center space-x-2.5 pl-2 border-l border-slate-200">
-            <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-sm border border-emerald-300">
-              WS
+          {/* User Profile Badge or Login Button */}
+          {isUserLoggedIn && user ? (
+            <div className="flex items-center space-x-2.5 pl-2 border-l border-slate-200">
+              <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-800 font-bold flex items-center justify-center text-sm border border-emerald-300">
+                {initials}
+              </div>
+              <div className="hidden sm:block text-left">
+                <div className="flex items-center gap-1.5">
+                  <p className="text-xs font-bold text-slate-900 leading-tight">{displayName}</p>
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-sm font-bold uppercase ${
+                    user.role === 'farmer' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                  }`}>
+                    {user.role}
+                  </span>
+                </div>
+                <p className="text-[11px] text-slate-500">{displaySubtitle}</p>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                className="text-xs text-rose-600 hover:text-rose-800 font-bold px-2 py-1 rounded-md hover:bg-rose-50 transition cursor-pointer"
+                title="Keluar akun"
+              >
+                Keluar
+              </button>
             </div>
-            <div className="hidden sm:block text-left">
-              <p className="text-xs font-bold text-slate-900 leading-tight">Warung Bu Siti</p>
-              <p className="text-[11px] text-slate-500">UMKM Kuliner</p>
+          ) : (
+            <div className="flex items-center space-x-2.5 pl-2 border-l border-slate-200">
+              <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-600 font-bold flex items-center justify-center text-sm border border-slate-300 shadow-2xs">
+                G
+              </div>
+              <div className="hidden sm:block text-left mr-1">
+                <p className="text-xs font-bold text-slate-800 leading-tight">Guest</p>
+                <p className="text-[11px] text-slate-400">Mode Tamu</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => router.push('/login')}
+                className="text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 rounded-xl shadow-xs transition cursor-pointer"
+              >
+                Masuk / Daftar
+              </button>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </header>
   );
 };
+

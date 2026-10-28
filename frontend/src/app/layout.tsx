@@ -23,6 +23,8 @@ export const metadata: Metadata = {
   ],
 };
 
+import { AuthProvider } from "@/context/AuthContext";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -31,7 +33,9 @@ export default function RootLayout({
   return (
     <html lang="id" className={`${nunitoSans.variable}`}>
       <body className="text-slate-800 antialiased min-h-screen flex flex-col bg-[#f7f9ff]">
-        {children}
+        <AuthProvider>
+          {children}
+        </AuthProvider>
       </body>
     </html>
   );

@@ -7,8 +7,15 @@ import { ListingCard } from './ListingCard';
 
 interface ListingListProps {
   farmers: Farmer[];
-  onOpenDeal: (commodity: string, farmerName: string, price: number, unit: string) => void;
-  onOpenReview: (farmerName: string, groupName: string) => void;
+  onOpenDeal: (
+    commodity: string,
+    farmerName: string,
+    price: number,
+    unit: string,
+    farmerId?: string | number,
+    listingId?: string
+  ) => void;
+  onOpenReview: (farmerName: string, groupName: string, farmerId?: string | number) => void;
 }
 
 export const ListingList: React.FC<ListingListProps> = ({

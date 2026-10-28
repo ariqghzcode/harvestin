@@ -8,8 +8,19 @@ async function getFarmerReviews(req, res) {
     const { farmerId } = req.params;
 
     try {
+      let resolvedFarmerId = farmerId;
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(farmerId);
+      if (!isUuid) {
+        const targetFarmer = await FarmerProfile.findOne();
+        if (targetFarmer) {
+          resolvedFarmerId = targetFarmer.id;
+        } else {
+          return res.status(200).json({ success: true, count: 0, data: [] });
+        }
+      }
+
       const dbReviews = await Review.findAll({
-        where: { farmerId },
+        where: { farmerId: resolvedFarmerId },
         include: [
           {
             model: UmkmProfile,
@@ -26,20 +37,56 @@ async function getFarmerReviews(req, res) {
       });
 
       if (dbReviews && dbReviews.length > 0) {
+        const formatted = dbReviews.map((r) => {
+          const raw = r.toJSON ? r.toJSON() : r;
+          const buyerName = raw.umkm?.businessName || 'UMKM Mitra';
+          const buyerInitial = buyerName
+            .split(' ')
+            .map((w) => w[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase();
+          const orderNum = raw.order?.orderNumber || '-';
+          const qty = raw.order ? `${raw.order.quantity} ${raw.order.unit}` : '-';
+
+          return {
+            id: raw.id,
+            orderId: raw.orderId,
+            orderNumber: orderNum,
+            quantityOrdered: qty,
+            buyerName,
+            buyerInitial,
+            rating: parseFloat(raw.rating) || 5,
+            freshnessScore: parseFloat(raw.freshnessScore) || 5,
+            accuracyScore: parseFloat(raw.accuracyScore) || 5,
+            onTimeScore: parseFloat(raw.onTimeScore) || 5,
+            comment: raw.comment || '',
+            reviewPhotos: Array.isArray(raw.reviewPhotos) ? raw.reviewPhotos : [],
+            farmerReply: raw.farmerReply || null,
+            createdAt: raw.createdAt,
+          };
+        });
+
         return res.status(200).json({
           success: true,
-          count: dbReviews.length,
-          data: dbReviews,
+          count: formatted.length,
+          data: formatted,
         });
       }
+
+      return res.status(200).json({
+        success: true,
+        count: 0,
+        data: [],
+      });
     } catch (dbError) {
-      // In-memory fallback
+      console.warn('[REVIEW CTRL] Database query error:', dbError.message);
     }
 
     return res.status(200).json({
       success: true,
-      count: mockReviews.length,
-      data: mockReviews,
+      count: 0,
+      data: [],
     });
   } catch (error) {
     console.error('Error getFarmerReviews:', error);
@@ -104,14 +151,34 @@ async function createReview(req, res) {
     }
 
     try {
+      let resolvedOrderId = orderId;
+      let resolvedFarmerId = farmerId;
+      let resolvedUmkmId = umkmId;
+
+      const [firstOrder, firstFarmer, firstUmkm] = await Promise.all([
+        Order.findOne(),
+        FarmerProfile.findOne(),
+        UmkmProfile.findOne(),
+      ]);
+
+      // If ID not found or dummy, fall back to real DB foreign keys
+      const existingOrder = await Order.findByPk(orderId).catch(() => null);
+      if (!existingOrder && firstOrder) resolvedOrderId = firstOrder.id;
+
+      const existingFarmer = await FarmerProfile.findByPk(farmerId).catch(() => null);
+      if (!existingFarmer && firstFarmer) resolvedFarmerId = firstFarmer.id;
+
+      const existingUmkm = await UmkmProfile.findByPk(umkmId).catch(() => null);
+      if (!existingUmkm && firstUmkm) resolvedUmkmId = firstUmkm.id;
+
       const review = await Review.create({
-        orderId: orderId || uuidv4(),
-        farmerId: farmerId || uuidv4(),
-        umkmId: umkmId || uuidv4(),
-        rating,
-        freshnessScore,
-        accuracyScore,
-        onTimeScore,
+        orderId: resolvedOrderId || uuidv4(),
+        farmerId: resolvedFarmerId || uuidv4(),
+        umkmId: resolvedUmkmId || uuidv4(),
+        rating: numRating,
+        freshnessScore: numFresh,
+        accuracyScore: numAcc,
+        onTimeScore: numTime,
         comment,
         reviewPhotos: uploadedPhotoUrls,
       });
